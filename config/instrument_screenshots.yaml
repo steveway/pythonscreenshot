@@ -224,3 +224,16 @@ Counter Keysight:
   binary_params:
     datatype: B
     container: bytearray
+
+Scope Micsig:
+  commands: []
+  query_type: binary_values
+  query_command: ":SYS:SCR?"
+  file_type: JPG
+  fix_jfif_header: true
+  # the Micsig USBTMC stack crashes on small chunked reads,
+  # the transfer must happen in a single large read
+  chunk_size: 20000000
+  binary_params:
+    datatype: B
+    container: bytearray

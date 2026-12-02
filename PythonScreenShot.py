@@ -336,7 +336,8 @@ def GetScreenShot(instrType, visaId):
     try:
         # Connect to instrument
         logging.info(f"Connecting to instrument: {visaId}")
-        instr = rm.open_resource(visaId, chunk_size=DEFAULT_CHUNK_SIZE, timeout=DEFAULT_TIMEOUT)
+        chunk_size = config.get('chunk_size', DEFAULT_CHUNK_SIZE)
+        instr = rm.open_resource(visaId, chunk_size=chunk_size, timeout=DEFAULT_TIMEOUT)
         
         # Execute pre-commands
         for cmd in config.get('commands', []):
@@ -373,7 +374,16 @@ def GetScreenShot(instrType, visaId):
         else:  # read_raw
             logging.info("Using read_raw to get screenshot data")
             result = instr.read_raw()
-        
+
+        # Repair corrupted JFIF APP0 marker (e.g. Micsig STO1004 firmware emits
+        # D8 00 instead of FF E0 right after the SOI marker)
+        if config.get('fix_jfif_header'):
+            result = bytearray(result)
+            if len(result) >= 4 and result[0:2] == b'\xff\xd8' and result[2:4] != b'\xff\xe0':
+                logging.info("Patching corrupted JFIF header")
+                result[2:4] = b'\xff\xe0'
+            result = bytes(result)
+
         # Determine filename with timestamp and save
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         filename = os.path.join(SCREENSHOT_DIR, f'SCREENSHOT_{timestamp}.{config["file_type"]}')

@@ -345,35 +345,55 @@ def GetScreenShot(instrType, visaId):
             InstrumentCommunicator.send_command(visaId, cmd)
         
         # Get screenshot data
-        if config['query_type'] == 'binary_values':
-            params = config.get('binary_params', {})
-            datatype = params.get('datatype', 'B')
-            container = params.get('container', 'bytearray')
-            delay = params.get('delay', 0)
-            
-            logging.info(f"Getting binary values with params - datatype: {datatype}, container: {container}, delay: {delay}")
-            
-            # Convert string container type to actual type
-            if isinstance(container, str):
-                if container == 'bytearray':
-                    container = bytearray
-                elif container == 'list':
-                    container = list
-                elif container == 'array':
-                    container = array
-            
-            logging.debug(f"Executing query command: {config['query_command']}")
-            result = instr.query_binary_values(
-                config['query_command'],
-                datatype=datatype,
-                container=container,
-                delay=delay
-            )
-            if isinstance(result, bytearray):
-                result = bytes(result)
-        else:  # read_raw
-            logging.info("Using read_raw to get screenshot data")
-            result = instr.read_raw()
+        def do_query():
+            if config['query_type'] == 'binary_values':
+                params = config.get('binary_params', {})
+                datatype = params.get('datatype', 'B')
+                container = params.get('container', 'bytearray')
+                delay = params.get('delay', 0)
+
+                logging.info(f"Getting binary values with params - datatype: {datatype}, container: {container}, delay: {delay}")
+
+                # Convert string container type to actual type
+                if isinstance(container, str):
+                    if container == 'bytearray':
+                        container_type = bytearray
+                    elif container == 'list':
+                        container_type = list
+                    elif container == 'array':
+                        container_type = array
+                else:
+                    container_type = container
+
+                logging.debug(f"Executing query command: {config['query_command']}")
+                data = instr.query_binary_values(
+                    config['query_command'],
+                    datatype=datatype,
+                    container=container_type,
+                    delay=delay
+                )
+                if isinstance(data, bytearray):
+                    data = bytes(data)
+                return data
+            else:  # read_raw
+                logging.info("Using read_raw to get screenshot data")
+                return instr.read_raw()
+
+        # Some instruments return an empty data block while their screen capture
+        # pipeline is not ready yet (e.g. Micsig STO1004 right after boot).
+        # Retry a few times if the result is empty.
+        retries = config.get('retries', 0)
+        retry_delay = config.get('retry_delay', 1)
+        result = do_query()
+        for attempt in range(retries):
+            if len(result) > 0:
+                break
+            logging.warning(f"Empty screenshot data, retry {attempt + 1}/{retries} in {retry_delay}s")
+            time.sleep(retry_delay)
+            result = do_query()
+
+        if len(result) == 0:
+            raise Exception("Instrument returned empty screenshot data")
 
         # Repair corrupted JFIF APP0 marker (e.g. Micsig STO1004 firmware emits
         # D8 00 instead of FF E0 right after the SOI marker)

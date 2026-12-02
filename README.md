@@ -13,6 +13,8 @@ Author: DL1DWG
 PythonScreenShot is a tool that allows you to make screenshots from SCPI resources. It provides a graphical user interface for easy interaction with various instrument types.
 Original Code from: https://electronicprojectsforfun.wordpress.com/a-generic-screen-capture-tool-for-scpi-instruments/
 
+![Screenshot](./SoftwareScreenshot.png)
+
 ## Features
 
 - Support for multiple instrument types including:
@@ -48,6 +50,7 @@ Original Code from: https://electronicprojectsforfun.wordpress.com/a-generic-scr
 | 2024-11-20 | Added support for Batronix Magnova Oscilloscopes              | Stefan Murawski  |
 | 2024-11-20 | Added support for Siglent Spectrum Analysers                  | Stefan Murawski  |
 | 2024-11-20 | General code refactoring and improvements                     | Stefan Murawski  |
+| 2026-12-02 | Added support for Micsig STO1000 Oscilloscopes                | Stefan Murawski  |
 
 ## Compilation
 

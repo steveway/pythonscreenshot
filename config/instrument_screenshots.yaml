@@ -234,6 +234,10 @@ Scope Micsig:
   # the Micsig USBTMC stack crashes on small chunked reads,
   # the transfer must happen in a single large read
   chunk_size: 20000000
+  # right after boot the scope answers with an empty data block
+  # until its screen capture pipeline is ready
+  retries: 5
+  retry_delay: 2
   binary_params:
     datatype: B
     container: bytearray
